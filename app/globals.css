@@ -126,6 +126,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 @media (max-width: 820px) {
+  html { scroll-padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
   .frame { width: min(100% - 38px, 672px); }
   .hero-inner { padding-block: 38px; }
   .estimator-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 20px; }

@@ -49,6 +49,7 @@ export function ProposalForm({ selection, scenario }: { selection: Selection; sc
 
   async function prepareReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     setError('');
     setEmailError('');
     const projectName = fields.projectName.trim();
@@ -75,6 +76,10 @@ export function ProposalForm({ selection, scenario }: { selection: Selection; sc
         signal: AbortSignal.timeout(12_000),
       });
       const quote = await readResponse<Estimate>(response);
+      if (quote?.catalogVersion !== body.selection.catalogVersion || quote.scenario !== scenario ||
+          !quote.pricedWork || !Array.isArray(quote.lines) || !Array.isArray(quote.pending)) {
+        throw new Error('The estimate could not be confirmed. Please try again.');
+      }
       const payload = JSON.stringify(body);
       if (lastSubmission.current?.payload !== payload) lastSubmission.current = { payload, key: crypto.randomUUID() };
       moveFocus.current = true;
@@ -96,6 +101,9 @@ export function ProposalForm({ selection, scenario }: { selection: Selection; sc
         body: JSON.stringify(review.body), signal: AbortSignal.timeout(12_000),
       });
       const saved = await readResponse<Receipt>(response);
+      if (typeof saved?.reference !== 'string' || !saved.reference || typeof saved.createdAt !== 'string') {
+        throw new Error('The proposal could not be confirmed. Retry to check the same submission.');
+      }
       moveFocus.current = true;
       setReceipt(saved);
     } catch (problem) {
@@ -120,7 +128,7 @@ export function ProposalForm({ selection, scenario }: { selection: Selection; sc
 
   const title = receipt ? 'Demo proposal saved' : review ? 'Review your proposal' : 'Prepare a demo proposal';
   return (
-    <section id="proposal" className="panel config-panel proposal-panel" aria-labelledby="proposal-title">
+    <section id="proposal" className="panel config-panel proposal-panel" aria-labelledby="proposal-title" tabIndex={-1}>
       <div className="section-heading">
         <div className="section-icon">{receipt ? <CheckCircle2 size={19} aria-hidden="true" /> : <ClipboardList size={19} aria-hidden="true" />}</div>
         <div><h2 id="proposal-title" ref={heading} tabIndex={-1}>{title}</h2><p>Use fictional details for this independent assessment prototype.</p></div>
@@ -150,14 +158,14 @@ export function ProposalForm({ selection, scenario }: { selection: Selection; sc
         </div>
       </> : <form className="proposal-form" onSubmit={prepareReview}>
         <label htmlFor="project-name">Project name <span>(required)</span></label>
-        <input id="project-name" required maxLength={100} placeholder="Example Studio website" value={fields.projectName} onChange={(event) => setFields({ ...fields, projectName: event.target.value })} />
+        <input id="project-name" required readOnly={busy} maxLength={100} placeholder="Example Studio website" value={fields.projectName} onChange={(event) => setFields({ ...fields, projectName: event.target.value })} />
         <label htmlFor="requirements">Project requirements <span>(required)</span></label>
-        <textarea id="requirements" required rows={4} maxLength={2000} placeholder="Describe the website you want to build." value={fields.requirements} onChange={(event) => setFields({ ...fields, requirements: event.target.value })} />
+        <textarea id="requirements" required readOnly={busy} rows={4} maxLength={2000} placeholder="Describe the website you want to build." value={fields.requirements} onChange={(event) => setFields({ ...fields, requirements: event.target.value })} />
         <div className="contact-fields">
           <div><label htmlFor="contact-name">Fictional contact name <span>(optional)</span></label>
-            <input id="contact-name" autoComplete="off" maxLength={80} value={fields.contactName} onChange={(event) => setFields({ ...fields, contactName: event.target.value })} /></div>
+            <input id="contact-name" autoComplete="off" readOnly={busy} maxLength={80} value={fields.contactName} onChange={(event) => setFields({ ...fields, contactName: event.target.value })} /></div>
           <div><label htmlFor="contact-email">Fictional email <span>(optional)</span></label>
-            <input id="contact-email" ref={emailField} type="email" autoComplete="off" maxLength={254} placeholder="studio@example.com" value={fields.contactEmail} aria-invalid={Boolean(emailError)} aria-describedby={emailError ? 'email-error' : undefined} onChange={(event) => { setFields({ ...fields, contactEmail: event.target.value }); setEmailError(''); }} />
+            <input id="contact-email" ref={emailField} type="email" autoComplete="off" readOnly={busy} maxLength={254} placeholder="studio@example.com" value={fields.contactEmail} aria-invalid={Boolean(emailError)} aria-describedby={emailError ? 'email-error' : undefined} onChange={(event) => { setFields({ ...fields, contactEmail: event.target.value }); setEmailError(''); }} />
             {emailError && <p id="email-error" className="form-error" role="alert">{emailError}</p>}</div>
         </div>
         <div className="proposal-actions"><button className="primary-button" type="submit" disabled={busy}>{busy ? 'Checking estimate…' : 'Review demo proposal'}</button></div>

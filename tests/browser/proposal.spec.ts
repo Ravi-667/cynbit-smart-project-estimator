@@ -64,3 +64,39 @@ test('retries with the same key when a successful save loses its response', asyn
   expect(keys).toHaveLength(2);
   expect(keys[1]).toBe(keys[0]);
 });
+
+test('locks form details while checking and uses the same item order in preview and review', async ({ page }) => {
+  await fillProposal(page);
+  await page.getByRole('checkbox', { name: /Landing page/ }).check();
+  await page.getByRole('checkbox', { name: /Advanced API integration/ }).check();
+  let release!: () => void;
+  const waitForRelease = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/estimate?*', async (route) => { await waitForRelease; await route.continue(); });
+  const preview = page.locator('.cost-lines li > span');
+  try {
+    await page.getByRole('button', { name: 'Review demo proposal' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Checking your estimate' })).toBeAttached();
+    await expect(page.getByLabel(/Project requirements/)).not.toBeEditable();
+    await expect(page.getByRole('button', { name: 'Checking estimate…' })).toBeDisabled();
+  } finally {
+    release();
+  }
+  const review = page.getByRole('region', { name: 'Review your proposal' });
+  await expect(review.locator('dd li')).toHaveText(await preview.allTextContents());
+  await expect(review).toContainText('One-time estimate (priced items only)');
+});
+
+test('shows a recoverable error if the server returns an incomplete estimate or receipt', async ({ page }) => {
+  await fillProposal(page);
+  await page.route('**/api/estimate?*', (route) => route.fulfill({ json: {} }), { times: 1 });
+  await page.getByRole('button', { name: 'Review demo proposal' }).click();
+  await expect(page.locator('#proposal').getByRole('alert')).toContainText('The estimate could not be confirmed');
+  await expect(page.getByLabel(/Project name/)).toHaveValue('Fictional Studio website');
+  await page.getByRole('button', { name: 'Review demo proposal' }).click();
+  await page.route('**/api/proposals', (route) => route.fulfill({ json: {} }), { times: 1 });
+  await page.getByRole('button', { name: 'Submit demo proposal' }).click();
+  await expect(page.locator('#proposal').getByRole('alert')).toContainText('The proposal could not be confirmed');
+  await expect(page.getByRole('heading', { name: 'Demo proposal saved' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Retry demo submission' }).click();
+  await expect(page.getByRole('heading', { name: 'Demo proposal saved' })).toBeVisible();
+});

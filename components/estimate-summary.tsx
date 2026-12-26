@@ -24,14 +24,14 @@ export function EstimateSummary({ quote }: { quote: Estimate }) {
   const { pricedWork, pending, lines, monthlyPaise, illustrativeMilestonesPaise } = quote;
   const total = formatPrice(pricedWork.kind, pricedWork.minPaise, pricedWork.maxPaise);
   return (
-    <aside id="estimate" className="panel summary" aria-labelledby="estimate-title">
+    <aside id="estimate" className="panel summary" aria-labelledby="estimate-title" tabIndex={-1}>
       <div className="summary-head">
         <div className="section-icon"><ReceiptText size={19} aria-hidden="true" /></div>
         <div><h2 id="estimate-title">Your estimate</h2><p>{quote.scenario === 'regular' ? 'Regular pricing' : 'Conditional launch demo'}</p></div>
       </div>
       <div className="summary-body">
         <div className="total-block" aria-live="polite" aria-atomic="true">
-          <div><span>One-time estimate</span><strong data-testid="estimate-total">{total}</strong></div>
+          <div><span>{pending.length ? 'One-time estimate (priced items only)' : 'One-time estimate'}</span><strong data-testid="estimate-total">{total}</strong></div>
           <div><span>Monthly care</span><strong data-testid="monthly-total">{monthlyPaise ? `${inr(monthlyPaise)} / mo` : 'None selected'}</strong></div>
         </div>
         <h3>Itemised costs</h3>

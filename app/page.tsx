@@ -24,7 +24,7 @@ export default function Home() {
           </div>
         </section>
         <Estimator launchAvailable={launchDemoEnabled()} />
-        <section id="pricing-notes" className="frame pricing-notes" aria-labelledby="pricing-notes-title">
+        <section id="pricing-notes" className="frame pricing-notes" aria-labelledby="pricing-notes-title" tabIndex={-1}>
           <h2 id="pricing-notes-title">Pricing notes</h2>
           <p>The catalog is based on the published rates from 26 December 2026. The introductory offer was limited to the first 10 confirmed projects or 31 January 2027, whichever came first. This demo cannot verify availability or eligibility.</p>
           <p>Estimates exclude applicable GST, domain and hosting unless agreed, and third-party or transaction fees. The prototype applies the milestone percentages to the fixed package and fixed add-ons before tax.</p>

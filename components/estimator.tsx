@@ -49,12 +49,12 @@ export function Estimator({ launchAvailable }: { launchAvailable: boolean }) {
   function toggleAddon(id: Selection['addonIds'][number]) {
     setSelection((current) => ({
       ...current,
-      addonIds: current.addonIds.includes(id) ? current.addonIds.filter((item) => item !== id) : [...current.addonIds, id],
+      addonIds: current.addonIds.includes(id) ? current.addonIds.filter((item) => item !== id) : [...current.addonIds, id].sort(),
     }));
   }
 
   return (
-    <div id="configure" className="frame estimator-grid">
+    <div id="configure" className="frame estimator-grid" tabIndex={-1}>
       <div className="config-column">
         <section className="panel config-panel" aria-labelledby="packages-title">
           <div className="section-heading">
@@ -127,7 +127,7 @@ export function Estimator({ launchAvailable }: { launchAvailable: boolean }) {
         <ProposalForm selection={selection} scenario={scenario} />
       </div>
       <EstimateSummary quote={quote} />
-      <div className="mobile-summary"><span><small>One-time estimate</small><strong>{formatPrice(quote.pricedWork.kind, quote.pricedWork.minPaise, quote.pricedWork.maxPaise)}</strong></span><a href="#estimate">View estimate</a></div>
+      <div className="mobile-summary"><span><small>{quote.pending.length ? 'One-time · Priced items only' : 'One-time estimate'}</small><strong>{formatPrice(quote.pricedWork.kind, quote.pricedWork.minPaise, quote.pricedWork.maxPaise)}</strong></span><a href="#estimate">View estimate</a></div>
     </div>
   );
 }
