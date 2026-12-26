@@ -1,0 +1,6 @@
+{
+  "name": "cynbit-estimate-starter",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/estimate.test.mjs", "demo": "node demo.mjs" }
+}
