@@ -16,7 +16,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "postinstall": "prisma generate",
-    "test:integration": "node --test tests/proposals.integration.mjs",
+    "test:integration": "node --env-file-if-exists=.env --test tests/proposals.integration.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

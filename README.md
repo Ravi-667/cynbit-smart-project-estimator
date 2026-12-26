@@ -1,27 +1,58 @@
-# Website proposal estimate | Calculation starter
+# Cynbit Smart Website Cost Estimator & Proposal System
 
-An independent assessment exercise for the [Cynbit website development page](https://cynbit.in/website-development). This starter contains a price catalog, a TypeScript calculation module, a local demonstration and automated tests. The website UI, database, HTTP endpoints and deployment remain to be built. No data goes to Cynbit.
+An independent full-stack technical assessment prototype for estimating website development costs and saving fictional proposals. Choose a package, configure add-ons and care, and review a server-validated estimate before submitting a demo proposal.
+
+## The problem
+
+The reference workflow displays package prices, selected add-ons, a care plan, and payment percentages. In the workflow described by the assessment, it leaves the combined one-time estimate and payment amounts for the visitor to calculate. Some optional integration work can also overlap with standard package scope. [Cynbit website development page](https://cynbit.in/website-development)
+
+The prototype calculates fixed totals, ranges, and starting amounts, keeps quote-only and overlapping work visible for review, and reports monthly care separately. It shows the 50/30/20 payment amounts when all one-time work is fixed and priced. Estimates exclude applicable GST, domain and hosting unless agreed, and external fees. The milestone illustration applies to fixed add-ons as well as the fixed package.
+
+## Screenshots
+
+![Desktop estimator showing Business Website, landing page and Growth Care under the conditional launch demonstration](docs/screenshots/estimator-desktop.png)
+
+| Mobile estimate | Proposal review |
+| --- | --- |
+| ![Mobile itemised estimate and payment milestones](docs/screenshots/estimate-mobile.png) | ![Proposal review with fictional project details and a server-validated total](docs/screenshots/proposal-review.png) |
 
 ## Run locally
 
-Extract the ZIP, open the folder containing this README and run the following with Node.js 24. No package installation, database or API key is needed.
+Use Node.js 24 and a PostgreSQL database. The example connection string assumes a database named `cynbit_estimator` and a local `postgres` user. Create the database and update `.env` with credentials for your development instance. Use a dedicated database for tests because browser and integration tests write fictional proposals.
 
 ```sh
-node demo.mjs
-node --test tests/estimate.test.mjs
+npm ci
+cp .env.example .env
+# Edit DATABASE_URL in .env for your PostgreSQL instance.
+npm run db:migrate
+npm run dev
 ```
 
-On Windows, open that folder in VS Code, then choose Terminal > New Terminal. Run each command separately. The first example should show ₹12,998 in one-time work plus ₹999 per month. The second command runs 12 tests. Node 24.24.0 was used for the runtime checks. Run your app's type checker when integrating the TypeScript files.
+In Windows PowerShell, use `Copy-Item .env.example .env`. If PowerShell blocks `npm.ps1`, use `npm.cmd` in place of `npm`. Open `http://localhost:3000`.
 
-## Integration
+| Environment variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Server-only PostgreSQL connection string. Required for migrations and proposal submissions. |
+| `ENABLE_LAUNCH_DEMO` | Set to `false` to hide and reject the conditional launch demonstration. The initial estimator selection always uses regular prices. |
 
-1. Copy the pricing folder into your app. Its explicit .ts import is for direct execution under Node. If your app uses extensionless TypeScript imports, change './catalog.ts' in estimate.ts to './catalog' in the app copy.
-2. Use one selection object, including catalogVersion, for the browser preview and the API request. Keep extraPages separate from the seven other add-ons. Use care = 'none' for a project with no care plan.
-3. Import estimate and call it with the selection. The default scenario is regular. To demonstrate the published launch scenario, call estimate(selection, 'offer') under a clearly marked demo setting. Only trusted server configuration should select an offer for a saved request. Calculate again on the server when saving.
-4. Catch RequestError and return its status. Use 409 to refresh changed prices and 422 to ask the user to fix their selections. Treat malformed JSON separately. Do not persist failed requests. Keep a review step if the server result or offer eligibility differs.
-5. For a demo database write, save a synthetic proposal with a generated reference, scenario, selection, full computed result, catalog version and timestamp. Store no real contact data. Confirm the app can handle a retry without duplicate rows.
+The launch catalog comes from a 26 December 2026 snapshot. The published introductory offer was limited to the first 10 confirmed projects or 31 January 2027, whichever came first. The prototype has no eligibility or slot availability feed. It saves proposals to its own database and sends no data to Cynbit.
 
-Example request body for a proposed POST /api/estimate endpoint
+## Architecture and data
+
+Next.js App Router and React render the interface, with TypeScript, Tailwind CSS, and Lucide icons. The browser uses the same pure TypeScript estimator as the server for an immediate preview. Route handlers validate inputs and independently calculate the estimate again for review or submission. PostgreSQL and Prisma store the proposal. Zod validates proposal details, while the original strict selection parser validates the pricing input.
+
+The `Proposal` table stores a UUID reference, a unique UUID idempotency key, a hash of the validated request, project requirements, optional fictional contact fields, package and add-on selections, extra-page quantity, care plan, pricing scenario, price snapshot, pending items, catalog version, and creation timestamp. The migration is checked in. Successful responses return only the receipt fields.
+
+## API
+
+| Method and route | Contract |
+| --- | --- |
+| `GET /api/packages` | Returns catalog version, currency, packages, maintenance rates, and launch-demo availability. Catalog rates are in INR. |
+| `GET /api/addons` | Returns catalog version, add-on types and rates, and the additional-page unit range in INR. |
+| `POST /api/estimate` | Takes the selection object below as JSON. Omit the `scenario` query parameter for regular pricing or use `?scenario=offer` for the conditional demonstration. Returns the one-time estimate, monthly amount, line items, pending items, milestone amounts when eligible, and exclusions. Calculated amounts are integer paise. |
+| `POST /api/proposals` | Takes `selection`, `projectName`, `requirements`, and optional `scenario`, `contactName`, and `contactEmail` as JSON. Requires a UUID `Idempotency-Key` header. Returns `201` with a reference on creation and `200` with the same reference for a matching retry. |
+
+Example estimate request body
 
 ```json
 {
@@ -33,16 +64,29 @@ Example request body for a proposed POST /api/estimate endpoint
 }
 ```
 
-## Display contract
+For a proposal, put that object under `selection`. `contactEmail` accepts fictional addresses at `example.com`, `example.net`, and `example.org`. Reuse the same key when retrying the same payload. A different payload under an existing key or a stale catalog version returns `409`. Malformed JSON returns `400`, oversized bodies `413`, unsupported content types `415`, invalid input `422`, and missing storage configuration `503`.
 
-- All monetary output is integer paise. Divide by 100 only for display. Use Intl.NumberFormat with en-IN and INR.
-- pricedWork describes the work with a published numeric rate. For fixed, show one amount. For range, show both endpoints. For from, show a lower bound only.
-- If pending contains anything, label the number "Priced items only" and print every unresolved line beside it. A null amount means the price is unknown. It must never appear as free.
-- monthlyPaise is separate. A plan has no effect on milestones. Show the 50/30/20 illustration only when illustrativeMilestonesPaise is present. Otherwise show percentages with a short explanation.
-- The catalog is a snapshot from 26 December 2026. The advertised introductory rate depends on eligibility, the first 10 confirmed projects and a 31 January 2027 cutoff. The demo has no remaining-slot feed. Confirm availability, rates, time zone, tax treatment and the billing basis with Cynbit before any production use.
+## Verification
 
-## Prototype assumptions
+```sh
+node demo.mjs
+node --test tests/estimate.test.mjs
+npm run lint
+npm run typecheck
+npm test
+npx playwright install chromium
+npm run test:integration
+npm run test:e2e
+npm run build
+```
 
-The sample split applies to fixed one-time work including fixed extras, before tax. Business Pro plus CMS and E-commerce plus gateway are flagged for review because scope might overlap. They are excluded from priced work pending clarification. Do not describe the existing site as charging twice. Domain registration, hosting and external service fees require separate confirmation where applicable. The 50-page input cap is a sample validation limit only. The module does not reserve slots, send inquiries, or process payments.
+Keep the app running against the migrated test database for `test:integration`. Both the integration suite and Playwright accept `TEST_BASE_URL` for a server on a different port. Playwright starts the dev server if no external URL is set and the default port is free. See the [technical report](docs/technical-report.md) for the observed results and scope.
 
-Use the test cases to verify your own design. In a final assessment report, distinguish test results on this module from any later interface, API or usability results.
+## Deploy on Vercel
+
+1. Import the GitHub repository as a Next.js project. Use Node.js 24 and the default Next.js output settings.
+2. Set `DATABASE_URL` in the selected Vercel environments using a dedicated PostgreSQL database. Use a provider-managed pooled URL for the application when available. Set `ENABLE_LAUNCH_DEMO=false` if only regular prices should be shown.
+3. Apply the migration with `npm run db:migrate` from a trusted environment that can reach the selected database. Use the provider’s direct migration URL for that command if required.
+4. Build with `npm run build`. Installation generates the Prisma client. After deployment, use a fictional proposal to verify the connection and retry behavior.
+
+[Vercel Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions) · [Prisma guide for Next.js](https://www.prisma.io/docs/guides/frameworks/nextjs)
