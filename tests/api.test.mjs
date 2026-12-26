@@ -42,10 +42,24 @@ test('estimate route rejects malformed, oversized, stale, and invalid requests',
     [request(JSON.stringify({ ...selection, addonIds: ['landing', 'landing'] })), 422],
     [request(JSON.stringify({ ...selection, total: 1 })), 422],
     [request(JSON.stringify(selection), '?scenario=offer&scenario=regular'), 422],
+    [request(JSON.stringify(selection), '?unexpected=value'), 422],
+    [request(JSON.stringify(selection), '?scenario=unknown'), 422],
   ];
   for (const [input, status] of cases) {
     const response = await postEstimate(input);
     assert.equal(response.status, status);
     assert.ok((await response.json()).error);
   }
+});
+
+test('disabled launch pricing is reflected in both the catalog and estimate routes', async (context) => {
+  const original = process.env.ENABLE_LAUNCH_DEMO;
+  context.after(() => {
+    if (original === undefined) delete process.env.ENABLE_LAUNCH_DEMO;
+    else process.env.ENABLE_LAUNCH_DEMO = original;
+  });
+  process.env.ENABLE_LAUNCH_DEMO = 'false';
+  assert.equal((await getPackages().json()).launchDemoEnabled, false);
+  assert.equal((await postEstimate(request(JSON.stringify(selection), '?scenario=offer'))).status, 422);
+  assert.equal((await postEstimate(request(JSON.stringify(selection)))).status, 200);
 });

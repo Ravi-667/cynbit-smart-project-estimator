@@ -5,7 +5,10 @@ import { errorResponse, readJson } from './http.ts';
 import { pricingScenario } from './pricing.ts';
 
 const keySchema = z.uuid();
-const text = (max: number) => z.string().trim().min(1).max(max);
+const text = (max: number) => z.string().trim().min(1).max(max).refine(
+  (value) => value.isWellFormed() && !value.includes('\u0000'),
+  { message: 'Remove unsupported characters from this field.' },
+);
 const demoEmail = z.email().max(254).refine((email) => /@example\.(com|net|org)$/i.test(email), {
   message: 'Use a fictional email at example.com, example.net, or example.org.',
 });
@@ -19,8 +22,7 @@ const proposalSchema = z.strictObject({
 });
 
 type Quote = ReturnType<typeof estimate>;
-export type ProposalInput = Omit<Selection, 'addonIds'> & {
-  addonIds: Selection['addonIds'];
+export type ProposalInput = Selection & {
   idempotencyKey: string;
   requestHash: string;
   projectName: string;

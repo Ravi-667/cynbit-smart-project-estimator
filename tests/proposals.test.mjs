@@ -24,6 +24,10 @@ test('proposal validation rejects client totals, invalid contact email, old vers
   const cases = [
     [request({ ...details, totalPaise: 1 }), 422],
     [request({ ...details, contactEmail: 'studio@cynbit.in' }), 422],
+    [request({ ...details, requirements: 'Example\u0000 requirements' }), 422],
+    [request({ ...details, projectName: 'Example\uD800' }), 422],
+    [request({ ...details, requirements: 'x'.repeat(2001) }), 422],
+    [request({ ...details, contactName: '   ' }), 422],
     [request({ ...details, selection: { ...details.selection, catalogVersion: 'old' } }), 409],
     [request(details, ''), 422],
   ];
@@ -31,6 +35,15 @@ test('proposal validation rejects client totals, invalid contact email, old vers
     const response = await submitProposal(input, () => assert.fail('Invalid requests must never reach storage'));
     assert.equal(response.status, status);
   }
+});
+
+test('valid Unicode and multiline requirements reach storage unchanged', async () => {
+  const requirements = 'परीक्षण वेबसाइट\nA fictional project 🎨';
+  const response = await submitProposal(request({ ...details, requirements }), async (data) => {
+    assert.equal(data.requirements, requirements);
+    return { created: true, record: { reference: randomUUID(), requestHash: data.requestHash, createdAt: new Date(0) } };
+  });
+  assert.equal(response.status, 201);
 });
 
 test('proposal handler persists a server-calculated snapshot and rejects replay with changed content', async () => {
