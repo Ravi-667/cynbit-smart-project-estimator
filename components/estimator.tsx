@@ -5,6 +5,7 @@ import { Bolt, BriefcaseBusiness, Code2, HeartHandshake, LayoutTemplate, Minus, 
 import { addons, carePlans, catalogVersion, extraPage, packages } from '../pricing/catalog.ts';
 import { estimate, type Scenario, type Selection } from '../pricing/estimate.ts';
 import { EstimateSummary, formatPrice, inr } from './estimate-summary';
+import { ProposalForm } from './proposal-form';
 
 const packageIds = Object.keys(packages) as Selection['packageId'][];
 const addonIds = Object.keys(addons) as Selection['addonIds'];
@@ -123,6 +124,7 @@ export function Estimator({ launchAvailable }: { launchAvailable: boolean }) {
             </label>)}
           </fieldset>
         </section>
+        <ProposalForm selection={selection} scenario={scenario} />
       </div>
       <EstimateSummary quote={quote} />
       <div className="mobile-summary"><span><small>One-time estimate</small><strong>{formatPrice(quote.pricedWork.kind, quote.pricedWork.minPaise, quote.pricedWork.maxPaise)}</strong></span><a href="#estimate">View estimate</a></div>

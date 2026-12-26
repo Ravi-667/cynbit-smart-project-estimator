@@ -1,4 +1,4 @@
-import { AlertTriangle, ReceiptText } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ReceiptText } from 'lucide-react';
 import type { estimate } from '../pricing/estimate.ts';
 
 export type Estimate = ReturnType<typeof estimate>;
@@ -57,6 +57,7 @@ export function EstimateSummary({ quote }: { quote: Estimate }) {
         </ol>
         {!illustrativeMilestonesPaise && <p className="summary-note">Amounts appear when all selected one-time items have a fixed price.</p>}
         <p className="summary-note">{quote.exclusions.join(' · ')}</p>
+        <a className="primary-button proposal-link" href="#proposal">Prepare demo proposal <ArrowRight size={16} aria-hidden="true" /></a>
       </div>
     </aside>
   );
