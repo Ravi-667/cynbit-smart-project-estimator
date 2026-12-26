@@ -19,24 +19,35 @@ The Business Pro package lists CMS integration, and the E-commerce Website packa
 | Persistence | Prisma writes the verified selection and full pricing snapshot to PostgreSQL. A unique idempotency key with `INSERT … ON CONFLICT DO NOTHING` prevents duplicate rows. A hash of the validated request detects an attempt to reuse the key for different content. |
 | Presentation | The estimator has native keyboard-operable controls, focus transitions in the proposal flow, a sticky desktop panel, and a mobile link to the complete estimate. The interface is styled independently with a teal-and-white palette. |
 
-## Verification results
+## Final quality assurance · 27 December 2026
 
-Verification used Node.js 24.24.0 on Windows, Chromium through Playwright, and a disposable local PostgreSQL 19 beta instance. The browser and integration suites passed against the compiled production server.
+Verification used Node.js 24.24.0 on Windows, Chromium through Playwright, and a fresh disposable PostgreSQL 19 beta database. I applied the checked-in migration and ran the browser and HTTP integration suites against the compiled production server. A second production instance exercised an unreachable database and disabled launch pricing.
+
+| Issue reproduced during QA | Fix and verification |
+| --- | --- |
+| A NUL character in proposal requirements reached PostgreSQL and returned `500`. An unreachable database also returned a generic `500`. | Invalid text returns `422` before any database write. Valid Unicode and multiline requirements still pass. A database connection failure returns a safe, retryable `503`. |
+| Editing proposal details while the estimate request was in progress could send the earlier text to review. The live preview and server review also reordered some add-ons. | Fields are read-only while the request is in progress. The browser now keeps the same add-on order in preview and review, and test responses missing estimate or receipt fields produce a recoverable error. |
+| The skip link left keyboard focus on the document body, a fixed mobile toolbar could obscure the focused requirements field, and a partial total could appear without context in the mobile toolbar. | In-page links move focus to their destinations. Mobile focus scrolls above the toolbar, and partial totals are labelled at each estimate display. |
 
 | Check | Observed result |
 | --- | --- |
 | `node demo.mjs` | All four scenarios printed successfully. |
+| `npm ci` and database migration | A clean install generated the Prisma client. The migration applied to a fresh PostgreSQL database. |
 | `npm run lint` and `npm run typecheck` | Both exited successfully. |
-| `npm test` | 17 passed, including all 12 original tests. The original configuration loop checked 10,240 combinations. |
-| `npm run test:integration` | 1 passed. Six concurrent HTTP submissions returned one reference and produced one PostgreSQL row. Reusing the key with changed data returned `409`. |
-| `npm run test:e2e` | 18 passed across desktop 1440 × 1000, tablet 768 × 1024, and mobile 390 × 844. Coverage includes keyboard navigation, quote-only and overlap states, form validation, re-review after edits, real persistence, and a lost-response retry. |
+| `npm test` | 19 passed, including all 12 original tests. The original configuration loop checked 10,240 combinations. |
+| `npm run test:integration` | 3 passed. Six concurrent HTTP submissions returned one reference and produced one PostgreSQL row. Reordering the same add-ons replayed that receipt. Changed data returned `409`. Invalid requests left no row. Disabled offer pricing and the storage-outage response were verified. |
+| `npm run test:e2e` | 39 passed across desktop 1440 × 1000, tablet 768 × 1024, and mobile 390 × 844. The 320 × 600 keyboard case verified anchor focus, package radios, quantity and add-on controls, and focus visibility above the fixed toolbar. Tests exercised all five package choices and scenarios, all seven add-ons and the page quantity control, all four care plans, both overlaps, validation, review, successful saves, and retries. |
 | `npm run build` | The Next.js production build completed and emitted all four API routes. The compiled app was started locally for browser tests and screenshots. |
+| Source and dependencies | Scanned reachable Git history and tracked files for credential-bearing paths, private keys, token patterns, and credential-bearing URLs. The only expected connection credential is the placeholder in `.env.example`. Confirmed `.env` and `.env.local` are ignored. `npm audit` reported zero vulnerabilities at the time of the check. |
 
 Under the conditional launch scenario, Business Website plus a landing page produced ₹12,998.00 one-time and Growth Care produced ₹999.00 per month. Payment amounts were ₹6,499.00, ₹3,899.40, and ₹2,599.60. Two extra pages produced ₹14,498.00–₹15,998.00 in priced work. Advanced API work stayed pending, and E-commerce plus gateway setup surfaced the overlap warning.
+
+Production screenshots show the [desktop estimator](screenshots/estimator-desktop.png), [mobile estimate](screenshots/estimate-mobile.png), [mobile scope warning](screenshots/pending-scope-mobile.png), and [proposal review](screenshots/proposal-review.png).
 
 ## Limitations and future improvements
 
 - The catalog is a dated snapshot. A production integration would need an approved catalog owner, a source of current rates and confirmed offer eligibility, and an agreed policy for taxes, add-on billing, and extra scope.
 - The proposal form is for fictional projects. Its email check uses reserved example domains. Free-text fields depend on users following the fictional-data instruction. A customer-facing rollout would need authentication or abuse controls, retention rules, and handling for personal data.
 - Browser tests used Chromium with viewport and touch emulation. The verification did not include physical devices, other browser engines, a formal accessibility audit, or a deployed Vercel instance.
+- A clean install warns that ESLint 9 is deprecated. The current Next.js lint stack still includes plugins that declare support through ESLint 9. Linting passed with the locked versions.
 - This assessment did not measure production performance, conversion, or proposal turnaround. A follow-up could measure completion rates and scope clarification requests with approved instrumentation.

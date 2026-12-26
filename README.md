@@ -12,13 +12,13 @@ The prototype calculates fixed totals, ranges, and starting amounts, keeps quote
 
 ![Desktop estimator showing Business Website, landing page and Growth Care under the conditional launch demonstration](docs/screenshots/estimator-desktop.png)
 
-| Mobile estimate | Proposal review |
-| --- | --- |
-| ![Mobile itemised estimate and payment milestones](docs/screenshots/estimate-mobile.png) | ![Proposal review with fictional project details and a server-validated total](docs/screenshots/proposal-review.png) |
+| Mobile estimate | Mobile scope warning | Proposal review |
+| --- | --- | --- |
+| ![Mobile itemised estimate and payment milestones](docs/screenshots/estimate-mobile.png) | ![Mobile estimate marked as priced items only, with CMS overlap and API work pending](docs/screenshots/pending-scope-mobile.png) | ![Proposal review with fictional project details and a server-validated total](docs/screenshots/proposal-review.png) |
 
 ## Run locally
 
-Use Node.js 24 and a PostgreSQL database. The example connection string assumes a database named `cynbit_estimator` and a local `postgres` user. Create the database and update `.env` with credentials for your development instance. Use a dedicated database for tests because browser and integration tests write fictional proposals.
+Use Node.js 24 and a PostgreSQL database. For a local instance, create a database named `cynbit_estimator` using `createdb -U postgres cynbit_estimator` or your PostgreSQL administration tool. Set the actual development connection in `.env`. Use a dedicated test database because browser and integration tests write fictional proposals.
 
 ```sh
 npm ci
@@ -28,7 +28,7 @@ npm run db:migrate
 npm run dev
 ```
 
-In Windows PowerShell, use `Copy-Item .env.example .env`. If PowerShell blocks `npm.ps1`, use `npm.cmd` in place of `npm`. Open `http://localhost:3000`.
+In Windows PowerShell, use `Copy-Item .env.example .env`. If PowerShell blocks `npm.ps1`, use `npm.cmd` in place of `npm`. Open `http://localhost:3000`. For a local production run, use `npm run build` followed by `npm start` with the same environment and migrated database. Stop the dev server first or give the production server a different port with `npm start -- --port 3001`.
 
 | Environment variable | Purpose |
 | --- | --- |
@@ -64,7 +64,7 @@ Example estimate request body
 }
 ```
 
-For a proposal, put that object under `selection`. `contactEmail` accepts fictional addresses at `example.com`, `example.net`, and `example.org`. Reuse the same key when retrying the same payload. A different payload under an existing key or a stale catalog version returns `409`. Malformed JSON returns `400`, oversized bodies `413`, unsupported content types `415`, invalid input `422`, and missing storage configuration `503`.
+For a proposal, put that object under `selection`. `contactEmail` accepts fictional addresses at `example.com`, `example.net`, and `example.org`. Reuse the same key when retrying the same payload. A different payload under an existing key or a stale catalog version returns `409`. Malformed JSON returns `400`, oversized bodies `413`, unsupported content types `415`, invalid input `422`, and missing or unreachable proposal storage `503`.
 
 ## Verification
 
@@ -75,12 +75,15 @@ npm run lint
 npm run typecheck
 npm test
 npx playwright install chromium
+npm run build
+# In a separate terminal, run npm start against the migrated test database.
 npm run test:integration
 npm run test:e2e
-npm run build
 ```
 
-Keep the app running against the migrated test database for `test:integration`. Both the integration suite and Playwright accept `TEST_BASE_URL` for a server on a different port. Playwright starts the dev server if no external URL is set and the default port is free. See the [technical report](docs/technical-report.md) for the observed results and scope.
+Point `DATABASE_URL` at the same migrated test database for the app and integration suite. Both the integration suite and Playwright accept `TEST_BASE_URL` for an app on a different port. Playwright starts the dev server if no external URL is set and the default port is free. To run the outage case, set `TEST_UNAVAILABLE_BASE_URL` to a second instance of the app with `ENABLE_LAUNCH_DEMO=false` and an intentionally unreachable local `DATABASE_URL`, such as `postgresql://postgres@127.0.0.1:1/postgres`. Without that second instance, the outage case is skipped.
+
+Final local QA passed the production build, lint, TypeScript, 19 Node tests, 3 HTTP/PostgreSQL integration tests, and 39 Chromium browser tests. The browser matrix covered desktop, tablet, and mobile, including a 320 px keyboard check. The [technical report](docs/technical-report.md) records the fixes, test scope, and limitations.
 
 ## Deploy on Vercel
 
