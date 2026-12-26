@@ -1,0 +1,32 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PricingScenario {
+  regular
+  offer
+}
+
+model Proposal {
+  reference       String          @id @default(uuid()) @db.Uuid
+  idempotencyKey  String          @unique @db.Uuid
+  requestHash     String          @db.Char(64)
+  projectName     String          @db.VarChar(100)
+  requirements    String          @db.VarChar(2000)
+  contactName     String?         @db.VarChar(80)
+  contactEmail    String?         @db.VarChar(254)
+  packageId       String
+  addonIds        String[]
+  extraPages      Int
+  care            String
+  scenario        PricingScenario
+  priceSnapshot   Json
+  pendingItems    String[]
+  catalogVersion  String
+  createdAt       DateTime        @default(now())
+}
