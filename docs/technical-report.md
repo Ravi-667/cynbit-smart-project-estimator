@@ -44,10 +44,16 @@ Under the conditional launch scenario, Business Website plus a landing page prod
 
 Production screenshots show the [desktop estimator](screenshots/estimator-desktop.png), [mobile estimate](screenshots/estimate-mobile.png), [mobile scope warning](screenshots/pending-scope-mobile.png), and [proposal review](screenshots/proposal-review.png).
 
+## Hosted deployment verification
+
+The Next.js app is deployed to Vercel and uses a pooled connection to Neon PostgreSQL. The Prisma migration was applied through a direct Neon connection, and `prisma migrate status` confirmed the schema was current. [Public assessment demo](https://cynbit-smart-project-estimator.vercel.app/)
+
+The public homepage, package catalog, and add-on catalog returned HTTP `200` without a signed-in session. The hosted estimate endpoint returned ₹20,998.00 for regular pricing and ₹12,998.00 for the conditional launch scenario, with ₹999.00 per month in both cases, for Business Website plus Landing page and Growth Care. During the assessment owner's hosted smoke test, a fictional proposal returned a reference that matched the row in Neon's `Proposal` table.
+
 ## Limitations and future improvements
 
 - The catalog is a dated snapshot. A production integration would need an approved catalog owner, a source of current rates and confirmed offer eligibility, and an agreed policy for taxes, add-on billing, and extra scope.
 - The proposal form is for fictional projects. Its email check uses reserved example domains. Free-text fields depend on users following the fictional-data instruction. A customer-facing rollout would need authentication or abuse controls, retention rules, and handling for personal data.
-- Browser tests used Chromium with viewport and touch emulation. The verification did not include physical devices, other browser engines, a formal accessibility audit, or a deployed Vercel instance.
+- The full automated suite ran locally using Chromium with viewport and touch emulation. Hosted Vercel verification covered the public app, pricing APIs, and a saved demo proposal. Physical devices, other browser engines, and a formal accessibility audit remain outside the verified scope.
 - A clean install warns that ESLint 9 is deprecated. The current Next.js lint stack still includes plugins that declare support through ESLint 9. Linting passed with the locked versions.
 - This assessment did not measure production performance, conversion, or proposal turnaround. A follow-up could measure completion rates and scope clarification requests with approved instrumentation.

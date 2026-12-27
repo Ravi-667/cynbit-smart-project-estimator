@@ -2,6 +2,16 @@
 
 An independent full-stack technical assessment prototype for estimating website development costs and saving fictional proposals. Choose a package, configure add-ons and care, and review a server-validated estimate before submitting a demo proposal.
 
+## Live assessment demo
+
+[Open the deployed estimator](https://cynbit-smart-project-estimator.vercel.app/) · [Read the technical report](docs/technical-report.md)
+
+The app runs on Vercel and stores demo proposals in Neon PostgreSQL. The public page and pricing APIs were verified after deployment. In the hosted submission check, the proposal reference returned by the app matched the reference in Neon's `Proposal` table.
+
+1. Select **Business Website**, **Landing page**, and **Growth Care**. Regular pricing shows **₹20,998 one-time** and **₹999/month**.
+2. Switch to **Conditional launch demo**. The same selection shows **₹12,998 one-time**, **₹999/month**, and instalments of **₹6,499.00**, **₹3,899.40**, and **₹2,599.60**.
+3. Select **Prepare demo proposal** and enter fictional project details. Review and submit the proposal to receive a reference.
+
 ## The problem
 
 The reference workflow displays package prices, selected add-ons, a care plan, and payment percentages. In the workflow described by the assessment, it leaves the combined one-time estimate and payment amounts for the visitor to calculate. Some optional integration work can also overlap with standard package scope. [Cynbit website development page](https://cynbit.in/website-development)
@@ -85,11 +95,13 @@ Point `DATABASE_URL` at the same migrated test database for the app and integrat
 
 Final local QA passed the production build, lint, TypeScript, 19 Node tests, 3 HTTP/PostgreSQL integration tests, and 39 Chromium browser tests. The browser matrix covered desktop, tablet, and mobile, including a 320 px keyboard check. The [technical report](docs/technical-report.md) records the fixes, test scope, and limitations.
 
-## Deploy on Vercel
+The final QA fixes improved mobile keyboard focus and labelled partial totals, kept add-on ordering consistent between preview and review, protected proposal form state during validation, and distinguished invalid proposal input from a temporary database outage. Submission retries return the original reference when the same idempotency key and payload are reused.
 
-1. Import the GitHub repository as a Next.js project. Use Node.js 24 and the default Next.js output settings.
-2. Set `DATABASE_URL` in the selected Vercel environments using a dedicated PostgreSQL database. Use a provider-managed pooled URL for the application when available. Set `ENABLE_LAUNCH_DEMO=false` if only regular prices should be shown.
-3. Apply the migration with `npm run db:migrate` from a trusted environment that can reach the selected database. Use the provider’s direct migration URL for that command if required.
-4. Build with `npm run build`. Installation generates the Prisma client. After deployment, use a fictional proposal to verify the connection and retry behavior.
+## Deploy on Vercel with Neon
+
+1. Create a dedicated Neon PostgreSQL database. From a trusted terminal, set `DATABASE_URL` to the direct Neon URL and run `npm run db:migrate`. The production database used the checked-in `202612260001_create_proposal` migration.
+2. Import this repository into Vercel using the Next.js preset and Node.js 24. Set the Production `DATABASE_URL` to the pooled Neon URL. Set `ENABLE_LAUNCH_DEMO=true` to expose the conditional demonstration while keeping regular pricing as the default.
+3. Deploy with `npm run build`. Dependency installation generates the Prisma client. Store connection strings in the hosting environment or a local environment file ignored by Git.
+4. Open the production URL in a private browser window. Submit a fictional proposal and compare the returned reference with the row in Neon's `Proposal` table.
 
 [Vercel Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions) · [Prisma guide for Next.js](https://www.prisma.io/docs/guides/frameworks/nextjs)
