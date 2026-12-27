@@ -14,7 +14,7 @@ The app runs on Vercel and stores demo proposals in Neon PostgreSQL. The public 
 
 ## The problem
 
-The reference workflow displays package prices, selected add-ons, a care plan, and payment percentages. In the workflow described by the assessment, it leaves the combined one-time estimate and payment amounts for the visitor to calculate. Some optional integration work can also overlap with standard package scope. [Cynbit website development page](https://cynbit.in/website-development)
+In the reference proposal form, selecting Business Website, Landing page, and Growth Care showed the package prices, selected add-on, monthly care rate, and payment percentages. The visitor still had to calculate the combined one-time estimate and payment amounts. Some optional integration work can also overlap with standard package scope. [Cynbit website development page](https://cynbit.in/website-development)
 
 The prototype calculates fixed totals, ranges, and starting amounts, keeps quote-only and overlapping work visible for review, and reports monthly care separately. It shows the 50/30/20 payment amounts when all one-time work is fixed and priced. Estimates exclude applicable GST, domain and hosting unless agreed, and external fees. The milestone illustration applies to fixed add-ons as well as the fixed package.
 

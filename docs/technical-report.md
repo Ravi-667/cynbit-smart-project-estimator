@@ -1,12 +1,28 @@
-# Technical assessment report
+# Technical Role Assessment · Full Stack Developer Intern
 
-## Website analysis
+Cynbit's Phase 2 challenge asks for one meaningful improvement to its website and a working prototype. This report documents an improvement to the website development proposal form. [Live prototype](https://cynbit-smart-project-estimator.vercel.app/) · [Source repository](https://github.com/Ravi-667/cynbit-smart-project-estimator)
 
-I reviewed the public website development page on 27 December 2026 and compared its proposal summary with the workflow recorded in the assessment brief. The public page lists the five packages, individual add-on prices, care rates, and payment percentages. The Business Website summary showed the regular and introductory package prices and the 50%, 30%, and 20% milestones. In the workflow supplied with the assessment, selecting add-ons and care did not produce a combined one-time total or monetary payment instalments. The review used the public page without submitting an inquiry. [Cynbit website development page](https://cynbit.in/website-development)
+## Problem statement and website analysis
 
-The Business Pro package lists CMS integration, and the E-commerce Website package lists a payment gateway. Similar work is also listed among optional services. This creates a scope question when both are selected. The prototype explains the inclusion and keeps the optional line pending until the extra work can be clarified. [Cynbit package and add-on listings](https://cynbit.in/website-development)
+**User perspective.** I selected Business Website, Landing page, and Growth Care on the public website development page. The summary showed the package at ₹17,999 regular or ₹9,999 with the introductory offer, listed Landing page, showed Growth Care at ₹999/month, and displayed the 50/30/20 payment percentages. The visitor still had to calculate the combined one-time amount and what each instalment would cost. The review ended at the on-page preview and did not submit an inquiry. [Cynbit website development page](https://cynbit.in/website-development)
+
+**Developer perspective.** The visible selections have different pricing rules. Extra pages have a quantity-based range, some integrations have a minimum price, and advanced API integration requires a custom quote. Business Pro lists CMS integration, and E-commerce lists payment gateway integration. Those services also appear as optional add-ons, so a package change can affect whether the add-on should be included in the estimate. The analysis covers the public form and published scope. Cynbit's internal billing and implementation were outside the review. [Cynbit package and add-on listings](https://cynbit.in/website-development)
+
+**Proposed improvement.** Add one itemised estimate to the proposal workflow. Update it as the visitor changes selections, show monthly care separately, calculate instalments for fixed work, and flag any item that needs a scope decision. A short review screen lets the visitor confirm the estimate before saving a fictional demo proposal.
+
+## Technical stack choices
+
+| Choice | Reason |
+| --- | --- |
+| Next.js App Router, React, and TypeScript | React handles selections and immediate price updates. Next.js Route Handlers support server-side review and submission in the same project. TypeScript keeps the catalog, amounts, and request shapes consistent. |
+| Tailwind CSS, native form controls, and Lucide | The interface adapts to narrow viewports with native radio, checkbox, and keyboard behavior. Lucide provides the interface icons. |
+| Strict selection parser and Zod | The server validates the catalog and selected items before calculating any amount. Zod validates proposal details and optional fictional contact information. |
+| PostgreSQL on Neon with Prisma | A relational database preserves the accepted estimate and enforces uniqueness for submission retries. Prisma manages the schema, migration, and writes. |
+| Vercel, Node.js tests, and Playwright | Vercel hosts the full app and API. Node tests check pricing and route behavior, HTTP integration tests check database effects, and Playwright checks the user flow across viewports. |
 
 ## Implementation
+
+The browser previews an estimate with the shared pricing engine. The estimate route validates and recalculates it for the review screen. On submission, the proposal route validates and recalculates again, stores the pricing snapshot in Neon, and returns a reference. [Pricing engine](../pricing/estimate.ts) · [Estimate route](../app/api/estimate/route.ts) · [Proposal route](../app/api/proposals/route.ts) · [Database schema](../prisma/schema.prisma)
 
 | Decision | Implementation |
 | --- | --- |
@@ -48,7 +64,7 @@ Production screenshots show the [desktop estimator](screenshots/estimator-deskto
 
 The Next.js app is deployed to Vercel and uses a pooled connection to Neon PostgreSQL. The Prisma migration was applied through a direct Neon connection, and `prisma migrate status` confirmed the schema was current. [Public assessment demo](https://cynbit-smart-project-estimator.vercel.app/)
 
-The public homepage, package catalog, and add-on catalog returned HTTP `200` without a signed-in session. The hosted estimate endpoint returned ₹20,998.00 for regular pricing and ₹12,998.00 for the conditional launch scenario, with ₹999.00 per month in both cases, for Business Website plus Landing page and Growth Care. During the assessment owner's hosted smoke test, a fictional proposal returned a reference that matched the row in Neon's `Proposal` table.
+The public homepage, package catalog, and add-on catalog returned HTTP `200` without a signed-in session. The hosted estimate endpoint and browser both showed ₹20,998.00 for regular pricing and ₹12,998.00 for the conditional launch scenario, with ₹999.00 per month in both cases, for Business Website plus Landing page and Growth Care. The browser also showed the three monetary instalments. Submitting the reviewed fictional proposal returned `201` and a visible receipt. Repeating the same request with the same idempotency key returned `200` and the same reference. During the assessment owner's hosted smoke test, the returned reference also matched the row in Neon's `Proposal` table.
 
 ## Limitations and future improvements
 
